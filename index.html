@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF8">
+    <title>audio visualizer :)</title>
+</head>
+<body>
+    <input type="file" id="file" accept="audio/*">
+    <audio id="audio" controls></audio>
+    <canvas id="canvas" width="800" height="300"></canvas>
+
+    <script>
+        const file = document.getElementById("file"); //uploads file
+        const audio = document.getElementById("audio"); //play audio through this
+        const canvas = document.getElementById("canvas"); // the tag we draw our visualizer to
+        const ctx = canvas.getContext("2d"); // allows canvas to be drawn
+
+        file.onchange = () => { //function run when file upload
+            if (!file.files.length) return; //run only if file selected
+            audio.src = URL.createObjectURL(file.files[0]); //audio -> data
+
+        };
+
+        let audioCtx; //interact with audio
+        let analyzer; 
+        let data; // frequency data
+
+        audio.onplay = () => { //when audio is played
+            if (!audioCtx) {
+                audioCtx = new AudioContext(); //create browser audio connection
+
+                const source = audioCtx.createMediaElementSource(audio);
+                analyzer = audioCtx.createAnalyser();
+                source.connect(analyzer);
+                analyzer.connect(audioCtx.destination);
+
+                analyzer.fftSize = 128; //split audio into 64 frequency bins - each between 0 and 255
+                data = new Uint8Array(analyzer.frequencyBinCount);
+                draw();
+            };
+            audioCtx.resume();
+        };
+
+        function draw() { //defines function called draw - what it does
+            analyzer.getByteFrequencyData(data); //updates array w/ frequency values
+            ctx.clearRect(0,0,canvas.width, canvas.height); //clears canvas
+            const barWidth = canvas.width / data.length; //define bar width
+            for (let i = 0; i <data.length; i++) { //loop thru frequencies in data
+                const height = data[i];
+                ctx.fillRect(
+                    i*barWidth,
+                    canvas.height - height,
+                    barWidth - 1, //added space inbetween
+                    height
+                ); //made 1 bar
+            }
+            requestAnimationFrame(draw);
+        }
+
+    
+    </script>
+</body>
+</html>
