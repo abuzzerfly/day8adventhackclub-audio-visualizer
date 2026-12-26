@@ -34,7 +34,8 @@
                 source.connect(analyzer);
                 analyzer.connect(audioCtx.destination);
 
-                analyzer.fftSize = 128; //split audio into 64 frequency bins - each between 0 and 255
+                analyzer.fftSize = 64; //split audio into 64 frequency bins - each between 0 and 255
+                analyzer.smoothingTimeConstant = 0.7; //how much the analyzer smooths frequency data over time
                 data = new Uint8Array(analyzer.frequencyBinCount);
                 draw();
             };
@@ -45,8 +46,14 @@
             analyzer.getByteFrequencyData(data); //updates array w/ frequency values
             ctx.clearRect(0,0,canvas.width, canvas.height); //clears canvas
             const barWidth = canvas.width / data.length; //define bar width
+
+            //ctx.fillStyle = "brown"; //entire bar color
+
             for (let i = 0; i <data.length; i++) { //loop thru frequencies in data
-                const height = data[i];
+                const height = (data[i] / 255) * canvas.height; //scale bars to fir canvas height
+
+                ctx.fillStyle = `hsl(${i / data.length * 360 +5}, 80%, 60%)`; //made bars rainbow
+
                 ctx.fillRect(
                     i*barWidth,
                     canvas.height - height,
