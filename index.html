@@ -3,11 +3,18 @@
 <head>
     <meta charset="UTF8">
     <title>audio visualizer :)</title>
+
+    <style>
+        body{
+            background-color: rgb(107, 107, 198); 
+        }
+        
+    </style>
 </head>
 <body>
     <input type="file" id="file" accept="audio/*">
     <audio id="audio" controls></audio>
-    <canvas id="canvas" width="800" height="300"></canvas>
+    <canvas id="canvas" width="900" height="570"></canvas>
 
     <script>
         const file = document.getElementById("file"); //uploads file
@@ -34,12 +41,13 @@
                 source.connect(analyzer);
                 analyzer.connect(audioCtx.destination);
 
-                analyzer.fftSize = 64; //split audio into 64 frequency bins - each between 0 and 255
-                analyzer.smoothingTimeConstant = 0.7; //how much the analyzer smooths frequency data over time
+                analyzer.fftSize = 512; //split audio into 64 frequency bins - each between 0 and 255
+                analyzer.smoothingTimeConstant = 0.8; //how much the analyzer smooths frequency data over time
                 data = new Uint8Array(analyzer.frequencyBinCount);
                 draw();
             };
             audioCtx.resume();
+
         };
 
         function draw() { //defines function called draw - what it does
@@ -47,22 +55,80 @@
             ctx.clearRect(0,0,canvas.width, canvas.height); //clears canvas
             const barWidth = canvas.width / data.length; //define bar width
 
+            const cx = canvas.width / 2;
+            const cy = canvas.height / 2;
+            const radius = 120;
+
+
+            ctx.lineCap = "butt";
+            ctx.lineWidth = 5;
+            ctx.strokeStyle = "navy";
+            
+            
+
             //ctx.fillStyle = "brown"; //entire bar color
 
             for (let i = 0; i <data.length; i++) { //loop thru frequencies in data
-                const height = (data[i] / 255) * canvas.height; //scale bars to fir canvas height
+                //const height = (data[i] / 255) * canvas.height; //scale bars to fir canvas height
 
-                ctx.fillStyle = `hsl(${i / data.length * 360 +5}, 80%, 60%)`; //made bars rainbow
+                const activeBins = Math.floor(data.length * 0.5);
+                const binIndex = Math.floor((i / data.length) * activeBins);
 
-                ctx.fillRect(
-                    i*barWidth,
-                    canvas.height - height,
-                    barWidth - 1, //added space inbetween
-                    height
-                ); //made 1 bar
+
+                const angle = (i/ data.length) * Math.PI * 2 - Math.PI ;
+                const spike = Math.min(data[binIndex] * 0.8, 180);
+
+                const x1 = cx + Math.cos(angle) * (radius-2);
+                const y1 = cy + Math.sin(angle) * (radius-2);
+
+                const x2 = cx + Math.cos(angle) * (radius + spike - 2);
+                const y2 = cy + Math.sin(angle) * (radius + spike -2);
+
+                //ctx.fillStyle = `hsl(${i / data.length * 360 +5}, 80%, 60%)`; //made bars rainbow
+
+                //ctx.fillRect(
+                    //i*barWidth,
+                    //canvas.height - height,
+                    //barWidth - 1, //added space inbetween
+                    //height
+               // ); //made 1 bar
+                
+                ctx.beginPath();
+                ctx.moveTo(x1, y1);
+                ctx.lineTo(x2, y2);
+                ctx.stroke();
+        
             }
+
+            ctx.beginPath();
+            ctx.arc (canvas.width / 2 , canvas.height / 2, 120, 0, Math.PI * 2);
+            ctx.fillStyle = "black";
+            ctx.fill();
+
+            const eyeOffsetX = 34 //how far eye from center
+            const eyeOffsetY = 20 // how high above center
+            const eyeRadius = 14 
+            ctx.fillStyle = "white";
+
+            ctx.beginPath();
+            ctx.arc(cx - eyeOffsetX, cy - eyeOffsetY, eyeRadius, 0, Math.PI *2);
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(cx + eyeOffsetX, cy - eyeOffsetY, eyeRadius, 0, Math.PI *2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy+14, 40, 0, Math.PI);
+            ctx.strokeStyle = "white";
+            ctx.lineWidth = 5;
+            ctx.lineCap = "round";
+            ctx.stroke();
+
+
             requestAnimationFrame(draw);
-        }
+        };
 
     
     </script>
